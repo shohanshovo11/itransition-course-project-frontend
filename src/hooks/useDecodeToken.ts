@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { jwtDecode } from "jwt-decode";
 
 interface DecodedToken {
-  sub: string;
+  sub?: string;
+  userId?: string;
   exp: number;
   email?: string;
   role?: string;

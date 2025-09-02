@@ -396,7 +396,7 @@ export function MyInventoriesPage() {
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <Package className="h-4 w-4" />
-                        <span>{inventory.itemCount || 0}</span>
+                        <span>{inventory.items?.length || 0}</span>
                       </div>
                     </TableCell>
                     <TableCell>

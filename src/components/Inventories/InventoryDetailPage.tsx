@@ -46,7 +46,7 @@ export function InventoryDetailPage() {
     queryFn: () => api.get(`/inventory/${id}`).then((res) => res.data),
     enabled: !!id,
   });
-
+  console.log(inventory, "shovoh");
   const { data: items = [] } = useQuery({
     queryKey: ["inventory-items", id],
     queryFn: () => api.get(`/item/inventory/${id}`).then((res) => res.data),

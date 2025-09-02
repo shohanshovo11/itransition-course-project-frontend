@@ -16,7 +16,12 @@ const useDecodeToken = () => {
     if (!token) return null;
 
     try {
-      return jwtDecode<DecodedToken>(token);
+      const decodedToken = jwtDecode<DecodedToken>(token);
+      // Extract user ID from sub claim (which contains the GUID)
+      return {
+        ...decodedToken,
+        id: decodedToken.sub || decodedToken.userId,
+      };
     } catch (error) {
       console.error("Invalid token:", error);
       return null;

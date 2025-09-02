@@ -28,12 +28,12 @@ export function ItemDetailPage() {
 
   const { data: item, isLoading } = useQuery({
     queryKey: ["item", id],
-    queryFn: () => api.get(`/items/${id}`).then((res) => res.data),
+    queryFn: () => api.get(`/item/${id}`).then((res) => res.data),
     enabled: !!id,
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data: object) => api.put(`/items/${id}`, data),
+    mutationFn: (data: object) => api.put(`/item/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["item", id] });
       setIsEditing(false);
@@ -45,7 +45,7 @@ export function ItemDetailPage() {
   });
 
   const likeItemMutation = useMutation({
-    mutationFn: () => api.post(`/items/${id}/like`),
+    mutationFn: () => api.post(`/item/${id}/like`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["item", id] });
     },

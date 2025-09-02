@@ -43,28 +43,33 @@ export function InventoryDetailPage() {
 
   const { data: inventory, isLoading } = useQuery({
     queryKey: ["inventory", id],
-    queryFn: () => api.get(`/inventories/${id}`).then((res) => res.data),
+    queryFn: () => api.get(`/inventory/${id}`).then((res) => res.data),
     enabled: !!id,
   });
 
   const { data: items = [] } = useQuery({
     queryKey: ["inventory-items", id],
-    queryFn: () => api.get(`/inventories/${id}/items`).then((res) => res.data),
+    queryFn: () => api.get(`/item/inventory/${id}`).then((res) => res.data),
     enabled: !!id,
   });
 
-  const { data: discussions = [] } = useQuery({
-    queryKey: ["inventory-discussions", id],
-    queryFn: () =>
-      api.get(`/inventories/${id}/discussions`).then((res) => res.data),
-    enabled: !!id,
-  });
+  // TODO: Add discussions and stats endpoints in backend
+  // const { data: discussions = [] } = useQuery({
+  //   queryKey: ["inventory-discussions", id],
+  //   queryFn: () =>
+  //     api.get(`/inventory/${id}/discussions`).then((res) => res.data),
+  //   enabled: !!id,
+  // });
 
-  const { data: stats } = useQuery({
-    queryKey: ["inventory-stats", id],
-    queryFn: () => api.get(`/inventories/${id}/stats`).then((res) => res.data),
-    enabled: !!id,
-  });
+  // const { data: stats } = useQuery({
+  //   queryKey: ["inventory-stats", id],
+  //   queryFn: () => api.get(`/inventory/${id}/stats`).then((res) => res.data),
+  //   enabled: !!id,
+  // });
+
+  // Temporary placeholders until backend endpoints are implemented
+  const discussions: unknown[] = [];
+  const stats: unknown = null;
 
   const likeItemMutation = useMutation({
     mutationFn: (itemId: number) => api.post(`/items/${itemId}/like`),
@@ -74,7 +79,7 @@ export function InventoryDetailPage() {
   });
 
   const deleteInventoryMutation = useMutation({
-    mutationFn: () => api.delete(`/inventories/${id}`),
+    mutationFn: () => api.delete(`/inventory/${id}`),
     onSuccess: () => {
       toast.success(t.deleted);
       navigate("/my-inventories");

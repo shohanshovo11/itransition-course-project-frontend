@@ -9,6 +9,7 @@ import { SearchPage } from "@/components/Search/SearchPage";
 import { CreateEditInventoryPage } from "@/components/Inventories/CreateEditInventoryPage";
 import { InventoryDetailPage } from "@/components/Inventories/InventoryDetailPage";
 import { ItemDetailPage } from "@/components/Items/ItemDetailPage";
+import { CreateEditItemPage } from "@/components/Items/CreateEditItemPage";
 import { Layout } from "@/components/Layout/Layout";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -32,6 +33,22 @@ function App() {
                 element={<InventoryDetailPage />}
               />
               <Route path="/items/:id" element={<ItemDetailPage />} />
+              <Route
+                path="/inventories/:inventoryId/items/create"
+                element={
+                  <ProtectedRoute>
+                    <CreateEditItemPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/inventories/:inventoryId/items/:itemId/edit"
+                element={
+                  <ProtectedRoute>
+                    <CreateEditItemPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Protected Routes */}
               <Route

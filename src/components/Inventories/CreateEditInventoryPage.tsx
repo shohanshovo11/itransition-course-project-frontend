@@ -27,7 +27,39 @@ import {
   Settings,
   Hash,
   Image as ImageIcon,
+  Plus,
+  Trash2,
+  GripVertical,
+  Type,
+  FileText,
+  Hash as NumberIcon,
+  Link,
+  CheckSquare,
 } from "lucide-react";
+
+interface CustomField {
+  id?: number;
+  title: string;
+  description: string;
+  type:
+    | "SingleLineText"
+    | "MultiLineText"
+    | "Numeric"
+    | "DocumentImage"
+    | "Boolean";
+  showInTable: boolean;
+  order: number;
+  inventoryId?: number;
+}
+
+interface CustomFieldRequest {
+  title: string;
+  description: string;
+  type: number;
+  showInTable: boolean;
+  inventoryId: number;
+  order: number;
+}
 
 export function CreateEditInventoryPage() {
   const { language } = useApp();
@@ -48,6 +80,14 @@ export function CreateEditInventoryPage() {
 
   const [tagInput, setTagInput] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  const [newField, setNewField] = useState<CustomField>({
+    title: "",
+    description: "",
+    type: "SingleLineText",
+    showInTable: false,
+    order: 0,
+  });
 
   const { data: inventory } = useQuery({
     queryKey: ["inventory", id],
@@ -63,6 +103,13 @@ export function CreateEditInventoryPage() {
   const { data: existingTags = [] } = useQuery({
     queryKey: ["tags"],
     queryFn: () => api.get("/tags").then((res) => res.data),
+  });
+
+  const { data: inventoryCustomFields = [] } = useQuery({
+    queryKey: ["custom-fields", id],
+    queryFn: () =>
+      api.get(`/customfield/inventory/${id}`).then((res) => res.data),
+    enabled: isEdit,
   });
 
   const createMutation = useMutation({
@@ -100,6 +147,46 @@ export function CreateEditInventoryPage() {
     },
   });
 
+  const createCustomFieldMutation = useMutation({
+    mutationFn: (field: CustomFieldRequest) => api.post("/customfield", field),
+    onSuccess: () => {
+      if (isEdit && id) {
+        queryClient.invalidateQueries({ queryKey: ["custom-fields", id] });
+      }
+      toast.success("Custom field added successfully");
+    },
+    onError: () => {
+      toast.error("Failed to add custom field");
+    },
+  });
+
+  const updateCustomFieldMutation = useMutation({
+    mutationFn: ({ fieldId, field }: { fieldId: number; field: CustomField }) =>
+      api.put(`/customfield/${fieldId}`, field),
+    onSuccess: () => {
+      if (isEdit && id) {
+        queryClient.invalidateQueries({ queryKey: ["custom-fields", id] });
+      }
+      toast.success("Custom field updated successfully");
+    },
+    onError: () => {
+      toast.error("Failed to update custom field");
+    },
+  });
+
+  const deleteCustomFieldMutation = useMutation({
+    mutationFn: (fieldId: number) => api.delete(`/customfield/${fieldId}`),
+    onSuccess: () => {
+      if (isEdit && id) {
+        queryClient.invalidateQueries({ queryKey: ["custom-fields", id] });
+      }
+      toast.success("Custom field deleted successfully");
+    },
+    onError: () => {
+      toast.error("Failed to delete custom field");
+    },
+  });
+
   useEffect(() => {
     if (inventory) {
       setFormData({
@@ -112,6 +199,143 @@ export function CreateEditInventoryPage() {
       });
     }
   }, [inventory]);
+
+  useEffect(() => {
+    if (inventoryCustomFields && isEdit) {
+      console.log("Loading inventory custom fields:", inventoryCustomFields);
+      setCustomFields(inventoryCustomFields);
+    }
+  }, [inventoryCustomFields, isEdit]);
+
+  useEffect(() => {
+    console.log(
+      "CustomFields state changed:",
+      customFields.length,
+      customFields
+    );
+  }, [customFields]);
+
+  // Custom field management functions
+  const getFieldTypeCount = (type: CustomField["type"]) => {
+    return customFields.filter((field) => field.type === type).length;
+  };
+
+  const getFieldTypeIcon = (type: CustomField["type"]) => {
+    switch (type) {
+      case "SingleLineText":
+        return <Type className="h-4 w-4" />;
+      case "MultiLineText":
+        return <FileText className="h-4 w-4" />;
+      case "Numeric":
+        return <NumberIcon className="h-4 w-4" />;
+      case "DocumentImage":
+        return <Link className="h-4 w-4" />;
+      case "Boolean":
+        return <CheckSquare className="h-4 w-4" />;
+      default:
+        return <Type className="h-4 w-4" />;
+    }
+  };
+
+  // Helper function to convert string type to enum number
+  const getTypeEnum = (type: string) => {
+    switch (type) {
+      case "SingleLineText":
+        return 0;
+      case "MultiLineText":
+        return 1;
+      case "Numeric":
+        return 2;
+      case "DocumentImage":
+        return 3;
+      case "Boolean":
+        return 4;
+      default:
+        return 0;
+    }
+  };
+
+  const addCustomField = () => {
+    if (!newField.title.trim()) {
+      toast.error("Field title is required");
+      return;
+    }
+
+    if (getFieldTypeCount(newField.type) >= 3) {
+      toast.error(`Maximum of 3 ${newField.type} fields allowed`);
+      return;
+    }
+
+    if (isEdit && id) {
+      const customFieldData: CustomFieldRequest = {
+        title: newField.title,
+        description: newField.description || "",
+        type: getTypeEnum(newField.type),
+        showInTable: newField.showInTable,
+        inventoryId: parseInt(id),
+        order: customFields.length,
+      };
+      createCustomFieldMutation.mutate(customFieldData);
+    } else {
+      // For new inventories, add to local state
+      const fieldToAdd = {
+        ...newField,
+        order: customFields.length,
+        inventoryId: id ? parseInt(id) : undefined,
+      };
+      const newFieldWithId = { ...fieldToAdd, id: Date.now() };
+      console.log("Adding field to state:", newFieldWithId);
+      console.log("Current customFields before:", customFields);
+
+      setCustomFields((prev) => {
+        const updated = [...prev, newFieldWithId];
+        console.log("Updated customFields:", updated);
+        return updated;
+      });
+
+      toast.success("Custom field added successfully");
+    }
+
+    // Reset form after a small delay to ensure state update completes
+    setTimeout(() => {
+      setNewField({
+        title: "",
+        description: "",
+        type: "SingleLineText",
+        showInTable: false,
+        order: 0,
+      });
+    }, 100);
+  };
+
+  const updateCustomField = (
+    fieldId: number,
+    updates: Partial<CustomField>
+  ) => {
+    if (isEdit) {
+      const field = customFields.find((f) => f.id === fieldId);
+      if (field) {
+        updateCustomFieldMutation.mutate({
+          fieldId,
+          field: { ...field, ...updates },
+        });
+      }
+    } else {
+      setCustomFields((prev) =>
+        prev.map((field) =>
+          field.id === fieldId ? { ...field, ...updates } : field
+        )
+      );
+    }
+  };
+
+  const deleteCustomField = (fieldId: number) => {
+    if (isEdit) {
+      deleteCustomFieldMutation.mutate(fieldId);
+    } else {
+      setCustomFields((prev) => prev.filter((field) => field.id !== fieldId));
+    }
+  };
 
   const translations = {
     en: {
@@ -146,6 +370,21 @@ export function CreateEditInventoryPage() {
       uploadError: "Error uploading image",
       titleRequired: "Title is required",
       categoryRequired: "Category is required",
+      customFields: "Custom Fields",
+      customFieldsDesc: "Define custom fields for items in this inventory",
+      addField: "Add Custom Field",
+      fieldTitle: "Field Title",
+      fieldTitlePlaceholder: "Enter field title",
+      fieldDescription: "Field Description",
+      fieldDescriptionPlaceholder: "Enter field description (optional)",
+      fieldType: "Field Type",
+      showInTable: "Show in table",
+      singleLineText: "Single Line Text",
+      multiLineText: "Multi Line Text",
+      numeric: "Numeric",
+      documentImage: "Document/Image Link",
+      boolean: "True/False (Checkbox)",
+      fieldLimits: "Up to 3 fields of each type allowed",
     },
     es: {
       createTitle: "Crear Nuevo Inventario",
@@ -180,6 +419,23 @@ export function CreateEditInventoryPage() {
       uploadError: "Error al subir imagen",
       titleRequired: "El título es requerido",
       categoryRequired: "La categoría es requerida",
+      customFields: "Campos Personalizados",
+      customFieldsDesc:
+        "Define campos personalizados para los artículos en este inventario",
+      addField: "Agregar Campo Personalizado",
+      fieldTitle: "Título del Campo",
+      fieldTitlePlaceholder: "Ingresa el título del campo",
+      fieldDescription: "Descripción del Campo",
+      fieldDescriptionPlaceholder:
+        "Ingresa la descripción del campo (opcional)",
+      fieldType: "Tipo de Campo",
+      showInTable: "Mostrar en tabla",
+      singleLineText: "Texto de Una Línea",
+      multiLineText: "Texto de Múltiples Líneas",
+      numeric: "Numérico",
+      documentImage: "Enlace de Documento/Imagen",
+      boolean: "Verdadero/Falso (Casilla)",
+      fieldLimits: "Se permiten hasta 3 campos de cada tipo",
     },
   };
 
@@ -235,7 +491,35 @@ export function CreateEditInventoryPage() {
       const updateData = { ...submitData, id: parseInt(id!) };
       updateMutation.mutate(updateData);
     } else {
-      createMutation.mutate(submitData);
+      try {
+        // Create the inventory first
+        const inventoryResponse = await createMutation.mutateAsync(submitData);
+        const newInventoryId = inventoryResponse.data.id;
+
+        // Create all custom fields for the new inventory
+        if (customFields.length > 0) {
+          const customFieldPromises = customFields.map((field, index) => {
+            const customFieldData: CustomFieldRequest = {
+              title: field.title,
+              description: field.description || "",
+              type: getTypeEnum(field.type),
+              showInTable: field.showInTable,
+              inventoryId: newInventoryId,
+              order: index,
+            };
+            return createCustomFieldMutation.mutateAsync(customFieldData);
+          });
+
+          // Wait for all custom fields to be created
+          await Promise.all(customFieldPromises);
+        }
+
+        // Navigate to the new inventory page
+        navigate(`/inventories/${newInventoryId}`);
+      } catch (error) {
+        console.error("Error creating inventory or custom fields:", error);
+        toast.error(t.createError);
+      }
     }
   };
 
@@ -471,6 +755,171 @@ export function CreateEditInventoryPage() {
                 <p className="text-sm text-muted-foreground">
                   {formData.isPublic ? t.publicDesc : t.privateDesc}
                 </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Custom Fields */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              {t.customFields}
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {t.customFieldsDesc}
+            </p>
+            <p className="text-xs text-muted-foreground">{t.fieldLimits}</p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Debug info */}
+            <div className="text-xs text-gray-500 bg-gray-100 p-2 rounded">
+              Debug: {customFields.length} custom fields in state
+              {customFields.length > 0 && (
+                <div>Fields: {customFields.map((f) => f.title).join(", ")}</div>
+              )}
+            </div>
+
+            {/* Existing Custom Fields */}
+            {customFields.length > 0 ? (
+              <div className="space-y-3">
+                {customFields.map((field) => (
+                  <div
+                    key={field.id}
+                    className="flex items-center gap-3 p-3 border rounded-lg"
+                  >
+                    <div className="flex items-center gap-2">
+                      {getFieldTypeIcon(field.type)}
+                      <div className="flex-1">
+                        <div className="font-medium">{field.title}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {field.description || field.type}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {field.showInTable && (
+                        <Badge variant="secondary" className="text-xs">
+                          Show in table
+                        </Badge>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => field.id && deleteCustomField(field.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center text-muted-foreground py-8">
+                No custom fields added yet. Add your first field below.
+              </div>
+            )}
+
+            {/* Add New Field Form */}
+            <div className="border-t pt-4">
+              <h4 className="font-medium mb-3">{t.addField}</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="fieldTitle">{t.fieldTitle} *</Label>
+                  <Input
+                    id="fieldTitle"
+                    value={newField.title}
+                    onChange={(e) =>
+                      setNewField({ ...newField, title: e.target.value })
+                    }
+                    placeholder={t.fieldTitlePlaceholder}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="fieldType">{t.fieldType}</Label>
+                  <Select
+                    value={newField.type}
+                    onValueChange={(value: CustomField["type"]) =>
+                      setNewField({ ...newField, type: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        value="SingleLineText"
+                        disabled={getFieldTypeCount("SingleLineText") >= 3}
+                      >
+                        {t.singleLineText} (
+                        {getFieldTypeCount("SingleLineText")}/3)
+                      </SelectItem>
+                      <SelectItem
+                        value="MultiLineText"
+                        disabled={getFieldTypeCount("MultiLineText") >= 3}
+                      >
+                        {t.multiLineText} ({getFieldTypeCount("MultiLineText")}
+                        /3)
+                      </SelectItem>
+                      <SelectItem
+                        value="Numeric"
+                        disabled={getFieldTypeCount("Numeric") >= 3}
+                      >
+                        {t.numeric} ({getFieldTypeCount("Numeric")}/3)
+                      </SelectItem>
+                      <SelectItem
+                        value="DocumentImage"
+                        disabled={getFieldTypeCount("DocumentImage") >= 3}
+                      >
+                        {t.documentImage} ({getFieldTypeCount("DocumentImage")}
+                        /3)
+                      </SelectItem>
+                      <SelectItem
+                        value="Boolean"
+                        disabled={getFieldTypeCount("Boolean") >= 3}
+                      >
+                        {t.boolean} ({getFieldTypeCount("Boolean")}/3)
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="fieldDescription">{t.fieldDescription}</Label>
+                  <Input
+                    id="fieldDescription"
+                    value={newField.description}
+                    onChange={(e) =>
+                      setNewField({ ...newField, description: e.target.value })
+                    }
+                    placeholder={t.fieldDescriptionPlaceholder}
+                  />
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="showInTable"
+                    checked={newField.showInTable}
+                    onCheckedChange={(checked) =>
+                      setNewField({ ...newField, showInTable: !!checked })
+                    }
+                  />
+                  <Label htmlFor="showInTable">{t.showInTable}</Label>
+                </div>
+
+                <div className="md:col-span-2">
+                  <Button
+                    type="button"
+                    onClick={addCustomField}
+                    disabled={!newField.title.trim()}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    {t.addField}
+                  </Button>
+                </div>
               </div>
             </div>
           </CardContent>

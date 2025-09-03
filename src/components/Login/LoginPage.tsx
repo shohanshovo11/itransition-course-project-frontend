@@ -26,10 +26,14 @@ export default function LoginPage() {
       const response = await api.post("/users/login", formData);
       auth.login(response.data.token);
       toast.success("Logged in successfully!");
-      navigate("/users");
-    } catch (error: any) {
+      navigate("/");
+    } catch (error: unknown) {
       console.error("Login failed:", error);
-      const message = error.response?.data || "Invalid credentials.";
+      let message = "Invalid credentials.";
+      if (error && typeof error === "object" && "response" in error) {
+        const apiError = error as { response?: { data?: string } };
+        message = apiError.response?.data || "Invalid credentials.";
+      }
       toast.error(message);
     }
   };

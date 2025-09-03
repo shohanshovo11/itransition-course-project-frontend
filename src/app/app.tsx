@@ -1,6 +1,5 @@
 import LoginPage from "@/components/Login/LoginPage";
 import SignUpPage from "@/components/SignUp/SignUpPage";
-import { UserTable } from "@/components/Table/UserTable";
 import { HomePage } from "@/components/Home/HomePage";
 import { InventoriesPage } from "@/components/Inventories/InventoriesPage";
 import { MyInventoriesPage } from "@/components/MyInventories/MyInventoriesPage";
@@ -9,6 +8,7 @@ import { SearchPage } from "@/components/Search/SearchPage";
 import { CreateEditInventoryPage } from "@/components/Inventories/CreateEditInventoryPage";
 import { InventoryDetailPage } from "@/components/Inventories/InventoryDetailPage";
 import { ItemDetailPage } from "@/components/Items/ItemDetailPage";
+import { ItemEditRedirect } from "@/components/Items/ItemEditRedirect";
 import { CreateEditItemPage } from "@/components/Items/CreateEditItemPage";
 import { Layout } from "@/components/Layout/Layout";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -33,6 +33,14 @@ function App() {
                 element={<InventoryDetailPage />}
               />
               <Route path="/items/:id" element={<ItemDetailPage />} />
+              <Route
+                path="/items/:id/edit"
+                element={
+                  <ProtectedRoute>
+                    <ItemEditRedirect />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/inventories/:inventoryId/items/create"
                 element={
@@ -80,14 +88,6 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <AdminPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/users"
-                element={
-                  <ProtectedRoute>
-                    <UserTable />
                   </ProtectedRoute>
                 }
               />

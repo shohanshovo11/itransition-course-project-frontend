@@ -18,7 +18,6 @@ import {
 import api from "@/lib/axios";
 import { Category, Tag } from "@/types/Inventory";
 import { useApp } from "@/hooks/useApp";
-import useDecodeToken from "@/hooks/useDecodeToken";
 import { toast } from "sonner";
 import {
   Save,
@@ -66,7 +65,6 @@ export function CreateEditInventoryPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const queryClient = useQueryClient();
-  const decodedToken = useDecodeToken();
   const isEdit = !!id;
 
   const [formData, setFormData] = useState({
@@ -467,23 +465,13 @@ export function CreateEditInventoryPage() {
       }
     }
 
-    // Get user ID from JWT token - check both possible claim names
-    const userId = decodedToken?.sub || decodedToken?.userId;
-
-    if (!userId) {
-      alert("Unable to identify user. Please log in again.");
-      return;
-    }
-
-    // For now, don't send tags during initial creation
-    // We'll handle tags separately after inventory creation
+    // Prepare submit data - backend will automatically set createdBy from JWT token
     const submitData = {
       title: formData.title,
       description: formData.description || null,
       category: parseInt(formData.categoryId), // Send as enum integer
       image: imageUrl || null,
       isPublic: formData.isPublic,
-      createdBy: userId,
     };
 
     if (isEdit) {

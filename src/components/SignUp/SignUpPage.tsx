@@ -27,11 +27,14 @@ export default function SignUpPage() {
       toast.success("User registered successfully.");
       console.log(response);
       localStorage.setItem("token", response.data.token);
-      navigate("/users");
-    } catch (error: any) {
+      navigate("/");
+    } catch (error: unknown) {
       console.error("Registration failed:", error);
 
-      const message = error.response?.data || "Something went wrong.";
+      const message =
+        error instanceof Error && "response" in error
+          ? (error as { response?: { data?: string } }).response?.data
+          : "Something went wrong.";
       toast.error(message);
     }
   };

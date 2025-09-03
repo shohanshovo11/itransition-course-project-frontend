@@ -39,7 +39,8 @@ export function ItemDetailPage() {
       setIsEditing(false);
       toast.success(t.itemUpdated);
     },
-    onError: () => {
+    onError: (error: unknown) => {
+      console.error("Update error:", error);
       toast.error(t.updateError);
     },
   });
@@ -116,7 +117,20 @@ export function ItemDetailPage() {
       return;
     }
 
-    updateMutation.mutate(formData);
+    // Create the request structure that matches the backend's UpdateItemRequest
+    const updateRequest = {
+      item: {
+        id: parseInt(id!),
+        name: formData.name,
+        description: formData.description,
+        inventoryId: item.inventoryId,
+        createdBy: item.createdBy,
+      },
+      customFieldValues: [], // Empty array for now since this page doesn't handle custom fields
+    };
+
+    console.log("Sending update request:", updateRequest);
+    updateMutation.mutate(updateRequest);
   };
 
   const handleLike = () => {

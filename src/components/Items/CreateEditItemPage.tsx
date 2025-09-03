@@ -89,18 +89,39 @@ export function CreateEditItemPage() {
   };
 
   // Fetch inventory details to get custom fields
-  const { data: inventory } = useQuery({
+  const {
+    data: inventory,
+    isLoading: inventoryLoading,
+    error: inventoryError,
+  } = useQuery({
     queryKey: ["inventory", inventoryId],
     queryFn: () => api.get(`/inventory/${inventoryId}`).then((res) => res.data),
     enabled: !!inventoryId,
   });
 
   // Fetch item details if editing
-  const { data: item } = useQuery({
+  const {
+    data: item,
+    isLoading: itemLoading,
+    error: itemError,
+  } = useQuery({
     queryKey: ["item", itemId],
     queryFn: () => api.get(`/item/${itemId}`).then((res) => res.data),
     enabled: !!itemId && isEdit,
   });
+
+  // Debug logging
+  useEffect(() => {
+    console.log("CreateEditItemPage Debug:", {
+      inventoryId,
+      itemId,
+      isEdit,
+      inventory,
+      item,
+      inventoryError,
+      itemError,
+    });
+  }, [inventoryId, itemId, isEdit, inventory, item, inventoryError, itemError]);
 
   // Initialize form data when item is loaded (for editing)
   useEffect(() => {
@@ -196,7 +217,8 @@ export function CreateEditItemPage() {
     const dataToSend = {
       item: {
         ...formData,
-        createdBy: user?.id || "",
+        // Only set createdBy for new items, preserve existing value for edits
+        createdBy: isEdit ? formData.createdBy : user?.id || "",
       },
       customFieldValues: customFieldValues
         .filter(
@@ -304,8 +326,56 @@ export function CreateEditItemPage() {
   console.log("Inventory data:", inventory);
   console.log("Custom fields:", inventory?.customFields);
 
-  if (!inventory) {
-    return <div>Loading...</div>;
+  // Show loading state
+  if (inventoryLoading || (isEdit && itemLoading)) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center">
+          <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground animate-pulse" />
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state
+  if (inventoryError || itemError) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center">
+          <Package className="h-12 w-12 mx-auto mb-4 text-red-500" />
+          <h2 className="text-xl font-semibold mb-2">Error Loading Data</h2>
+          <p className="text-muted-foreground mb-4">
+            {inventoryError
+              ? "Failed to load inventory"
+              : "Failed to load item"}
+          </p>
+          <Button onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Go Back
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if inventory is required but not found
+  if (!inventory && inventoryId) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center">
+          <Package className="h-12 w-12 mx-auto mb-4 text-red-500" />
+          <h2 className="text-xl font-semibold mb-2">Inventory Not Found</h2>
+          <p className="text-muted-foreground mb-4">
+            The inventory for this item could not be found.
+          </p>
+          <Button onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Go Back
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
